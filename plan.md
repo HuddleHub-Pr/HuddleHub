@@ -36,6 +36,8 @@
 8. **Chat trong phòng họp:**
    * Nhắn tin văn bản thời gian thực qua WebSocket kèm tên người gửi và mốc thời gian.
    * Lưu trữ tin nhắn vào MongoDB và tải lại lịch sử tin nhắn gần nhất cho người vào phòng muộn.
+9. **Đa ngôn ngữ (i18n — Tiếng Việt & Tiếng Anh):**
+   * Hỗ trợ chuyển đổi trực tiếp giữa **Tiếng Việt (`vi`)** và **Tiếng Anh (`en`)** trên toàn bộ giao diện (Auth, Trang chủ, Lobby, Waiting Room, Phòng họp, thông báo lỗi) và lưu lại lựa chọn ngôn ngữ của người dùng.
 
 ### 2.2. Tạm bỏ qua ở v1 (Out of Scope)
 * Phòng họp quy mô lớn (trên 5 người — cần nâng cấp lên SFU ở v2).
@@ -52,7 +54,7 @@
 
 | Lớp hệ thống | Công nghệ sử dụng | Vai trò chính |
 | :--- | :--- | :--- |
-| **Frontend** | Next.js (App Router), TypeScript, Tailwind CSS, Redux Toolkit (`@reduxjs/toolkit`, `react-redux`) | Giao diện Auth, Lobby, Waiting Room, Grid Video, quản lý state client. |
+| **Frontend** | Next.js (App Router), TypeScript, Tailwind CSS, Redux Toolkit (`@reduxjs/toolkit`, `react-redux`), `next-intl` | Giao diện Auth, Lobby, Waiting Room, Grid Video, quản lý state client & đa ngôn ngữ (`vi`/`en`). |
 | **WebRTC & Realtime (FE)** | Native WebRTC API, `socket.io-client` | Thu luồng media, kết nối P2P, giao tiếp Signaling, duyệt phòng & Chat. |
 | **Backend** | NestJS, TypeScript, `@nestjs/websockets`, `@nestjs/platform-socket.io` | Chạy song song REST API và WebSocket Gateway. |
 | **Xác thực & Validation** | `@nestjs/jwt`, `@nestjs/passport`, `bcrypt`, `class-validator` (BE), `zod` (FE) | Mã hóa mật khẩu, xác thực JWT (định danh Host), validate DTO ở NestJS và form/env ở Next.js. |
@@ -227,6 +229,9 @@ backend/
 ### 6.2. Frontend (`frontend/` — Next.js App Router)
 ```text
 frontend/
+├── messages/
+│   ├── vi.json                    # Bộ từ điển Tiếng Việt
+│   └── en.json                    # Bộ từ điển Tiếng Anh
 └── src/
     ├── app/
     │   ├── (auth)/
@@ -234,9 +239,11 @@ frontend/
     │   │   └── register/page.tsx
     │   ├── room/[code]/
     │   │   └── page.tsx           # Điều phối LobbyView -> WaitingView -> MeetingRoomView
-    │   ├── layout.tsx                 # Root Layout (bọc StoreProvider)
+    │   ├── layout.tsx             # Root Layout (bọc NextIntlClientProvider & StoreProvider)
     │   └── page.tsx               # Trang chủ: Tạo phòng (User) / Nhập mã phòng
     ├── components/
+    │   ├── common/
+    │   │   └── LanguageSwitcher.tsx # Nút chuyển đổi ngôn ngữ VI / EN
     │   ├── lobby/
     │   │   ├── LobbyView.tsx      # Preview cam/mic, nhập tên Guest
     │   │   └── WaitingView.tsx    # Màn hình chờ Host duyệt (hoặc thông báo bị từ chối/kick)
@@ -250,6 +257,8 @@ frontend/
     ├── hooks/
     │   ├── useMediaDevices.ts     # Quản lý getUserMedia & getDisplayMedia
     │   └── useWebRTC.ts           # Quản lý RTCPeerConnection Map & Socket.io
+    ├── i18n/
+    │   └── request.ts             # Cấu hình next-intl đọc locale từ cookie NEXT_LOCALE (mặc định 'vi')
     ├── lib/
     │   ├── api.ts                 # Axios/Fetch client gắn sẵn JWT
     │   └── socket.ts              # Khởi tạo Socket.io client (gửi kèm JWT qua handshake.auth)
@@ -292,7 +301,7 @@ NEXT_PUBLIC_TURN_CREDENTIAL=
 - [ ] Cấu hình đồng thời **Prisma** (PostgreSQL) và **Mongoose** (MongoDB) trong `AppModule`.
 - [ ] Xây dựng `AuthModule` (Đăng ký, Đăng nhập, `GET /auth/me`, JWT Guard).
 - [ ] Xây dựng `RoomsModule` (`POST /rooms` tạo mã ngẫu nhiên gắn `hostId` và tùy chọn `requireApproval`, `GET /rooms/:code` xác thực phòng, `PATCH /rooms/:code/end` đóng phòng).
-- [ ] Thiết lập Redux Toolkit (`makeStore`, `StoreProvider`, `authSlice`) và dựng UI `/login`, `/register`, trang chủ trên Next.js (cho phép User tạo phòng, Guest nhập mã phòng).
+- [ ] Thiết lập Redux Toolkit (`makeStore`, `StoreProvider`, `authSlice`), cấu hình `next-intl` (cookie-based, `messages/vi.json`, `messages/en.json`, `LanguageSwitcher`) và dựng UI `/login`, `/register`, trang chủ trên Next.js (cho phép User tạo phòng, Guest nhập mã phòng).
 
 ### Tuần 2: Lobby, Waiting Room (Backend), Gọi 1-1 & STUN/TURN
 - [ ] Xây dựng trang `/room/[code]` kiểm tra phòng hợp lệ và chờ khôi phục auth (`GET /auth/me`) trước khi kết nối socket.
@@ -328,6 +337,7 @@ NEXT_PUBLIC_TURN_CREDENTIAL=
 9. **Tránh Offer Collision (Glare) & ICE Race Condition:** Chốt 1 chiều khởi tạo kết nối (người mới vào nhận `room-users` chủ động `createOffer`, người cũ chỉ trả `answer`). Buffer `ice-candidate` vào `pendingCandidates` theo `socketId` và chỉ gọi `addIceCandidate()` sau khi `setRemoteDescription()` hoàn tất.
 10. **Khôi phục Auth trước khi vào phòng & Lưu JWT:** Tại `/room/[code]`, chờ `GET /api/auth/me` cập nhật xong `authSlice` rồi mới kết nối Socket / xác định quyền Host để tránh chớp nhầm giao diện Guest khi F5. Khi lưu JWT ở `localStorage` cho MVP, cần xử lý đăng xuất sạch khi token hết hạn (`401` hoặc lỗi auth Socket).
 11. **Dọn dẹp RAM (`RoomStateService`) & Cold Start Free Tier:** Trong `handleDisconnect`, bắt buộc xóa socket khỏi cả `participants` và `waitingQueue`, đồng thời xóa hẳn entry `roomCode` khỏi Map khi phòng trống hoàn toàn để tránh memory leak. Khi deploy Backend trên Render free tier, server sẽ sleep sau 15 phút không có traffic và làm mất toàn bộ state phòng trên RAM.
+12. **i18n (`next-intl`) không gắn prefix vào URL:** Dùng cấu hình cookie-based (`NEXT_LOCALE`) thay vì `/vi/...` hay `/en/...` để giữ nguyên định dạng link chia sẻ phòng `/room/[code]` khi gửi giữa các người dùng khác ngôn ngữ; đồng thời Backend chỉ trả mã lỗi/sự kiện chuẩn, Frontend tự map sang thông báo tương ứng qua `useTranslations()`.
 
 ---
 
