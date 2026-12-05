@@ -27,6 +27,8 @@ export function createPostgresModuleOptions(
 ): TypeOrmModuleOptions {
   return {
     ...createPostgresDataSourceOptions(db),
+    entities: [],
+    migrations: [],
     autoLoadEntities: true,
   };
 }
