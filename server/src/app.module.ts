@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
-import { AuthModule } from './auth/auth.module.js';
-import { ChatModule } from './chat/chat.module.js';
-import { DatabaseModule } from './database/database.module.js';
-import { JwtAuthGuard } from './jwt/guards/jwt-auth.guard.js';
-import { AppJwtModule } from './jwt/jwt.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { ChatModule } from './modules/chat/chat.module.js';
+import { DatabaseModule } from './modules/database/database.module.js';
+import { JwtAuthGuard } from './modules/jwt/guards/jwt-auth.guard.js';
+import { AppJwtModule } from './modules/jwt/jwt.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 

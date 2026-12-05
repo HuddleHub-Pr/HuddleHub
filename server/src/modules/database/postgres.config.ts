@@ -17,7 +17,7 @@ export function createPostgresDataSourceOptions(
     database: db.postgres.database,
     logging: process.env.NODE_ENV === 'development',
     synchronize: process.env.NODE_ENV === 'development',
-    entities: [import.meta.dirname + '/../**/*.entity{.js,.ts}'],
+    entities: [import.meta.dirname + '/../entities/**/*.entity{.js,.ts}'],
     migrations: [import.meta.dirname + '/migrations/*{.js,.ts}'],
   };
 }
