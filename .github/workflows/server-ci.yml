@@ -84,6 +84,20 @@ jobs:
           --health-timeout=5s
           --health-retries=5
 
+      mongodb:
+        image: mongo:7
+        env:
+          MONGO_INITDB_ROOT_USERNAME: root
+          MONGO_INITDB_ROOT_PASSWORD: test_mongo_password
+          MONGO_INITDB_DATABASE: huddlehub_test
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd="mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
     env:
       NODE_ENV: test
       DB_HOST: localhost
@@ -93,6 +107,8 @@ jobs:
       DB_NAME: huddlehub_test
       REDIS_HOST: localhost
       REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      MONGODB_URI: mongodb://root:test_mongo_password@localhost:27017/huddlehub_test?authSource=admin
 
     steps:
       - name: Checkout repository
@@ -107,6 +123,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Generate ephemeral RSA keys for tests
+        run: |
+          mkdir -p keys
+          node -e "const fs=require('fs'),c=require('crypto'); for(const p of ['access','refresh']){const {publicKey,privateKey}=c.generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}}); fs.writeFileSync('keys/'+p+'-private.pem',privateKey); fs.writeFileSync('keys/'+p+'-public.pem',publicKey);}"
 
       - name: Run unit tests with coverage
         run: npm run test:cov
