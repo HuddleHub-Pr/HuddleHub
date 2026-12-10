@@ -10,7 +10,13 @@ import type { Server, Socket } from 'socket.io';
 
 @WebSocketGateway({
   cors: {
-    origin: process.env.CLIENT_URL ?? 'http://localhost:3000',
+    origin: (
+      requestOrigin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      const allowedOrigin = process.env.CLIENT_URL;
+      callback(null, !requestOrigin || requestOrigin === allowedOrigin);
+    },
     credentials: true,
   },
 })

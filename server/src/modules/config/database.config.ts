@@ -1,21 +1,27 @@
 import { registerAs } from '@nestjs/config';
 
+function getEnv(key: string): string {
+  const value = process.env[key];
+  if (!value) {
+    throw new Error(`[databaseConfig] Missing environment variable: ${key}`);
+  }
+  return value;
+}
+
 export const databaseConfig = registerAs('database', () => ({
   postgres: {
-    host: process.env.DB_HOST ?? 'localhost',
-    port: Number(process.env.DB_PORT ?? 5432),
-    username: process.env.DB_USERNAME ?? 'postgres',
-    password: process.env.DB_PASSWORD ?? 'postgres',
-    database: process.env.DB_NAME ?? 'huddlehub',
+    host: getEnv('DB_HOST'),
+    port: Number(getEnv('DB_PORT')),
+    username: getEnv('DB_USERNAME'),
+    password: getEnv('DB_PASSWORD'),
+    database: getEnv('DB_NAME'),
   },
   mongo: {
-    uri:
-      process.env.MONGODB_URI ??
-      'mongodb://root:HuddleHubMongoPass123@localhost:27017/huddlehub?authSource=admin',
+    uri: getEnv('MONGODB_URI'),
   },
   redis: {
-    host: process.env.REDIS_HOST ?? 'localhost',
-    port: Number(process.env.REDIS_PORT ?? 6379),
-    password: process.env.REDIS_PASSWORD ?? 'HuddleHubRedisPass123',
+    host: getEnv('REDIS_HOST'),
+    port: Number(getEnv('REDIS_PORT')),
+    password: process.env.REDIS_PASSWORD ?? '',
   },
 }));

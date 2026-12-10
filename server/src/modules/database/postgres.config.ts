@@ -33,7 +33,6 @@ export function createPostgresModuleOptions(
   };
 }
 
-// Standalone DataSource for TypeORM CLI migrations
-export const postgresDataSource = new DataSource(
-  createPostgresDataSourceOptions(databaseConfig()),
-);
+// Standalone DataSource factory for TypeORM CLI migrations
+export const createPostgresDataSource = () =>
+  new DataSource(createPostgresDataSourceOptions(databaseConfig()));

@@ -100,6 +100,8 @@ jobs:
 
     env:
       NODE_ENV: test
+      PORT: 3001
+      CLIENT_URL: http://localhost:3000
       DB_HOST: localhost
       DB_PORT: 5432
       DB_USERNAME: postgres
@@ -109,6 +111,8 @@ jobs:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ""
       MONGODB_URI: mongodb://root:test_mongo_password@localhost:27017/huddlehub_test?authSource=admin
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
 
     steps:
       - name: Checkout repository

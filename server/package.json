@@ -19,7 +19,11 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "infra:up": "docker compose up -d --wait && docker compose ps",
+    "infra:down": "docker compose down",
+    "infra:ps": "docker compose ps",
+    "gen:keys": "node -e \"const fs=require('fs'),c=require('crypto'); fs.mkdirSync('keys',{recursive:true}); for(const p of ['access','refresh']){const {publicKey,privateKey}=c.generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}}); fs.writeFileSync('keys/'+p+'-private.pem',privateKey); fs.writeFileSync('keys/'+p+'-public.pem',publicKey);}\""
   },
   "dependencies": {
     "@nestjs/bullmq": "^12.0.2",
