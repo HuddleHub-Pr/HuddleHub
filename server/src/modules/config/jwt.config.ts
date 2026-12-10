@@ -2,6 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { registerAs } from '@nestjs/config';
 
+function getEnv(key: string): string {
+  const value = process.env[key];
+  if (!value) {
+    throw new Error(`[jwtConfig] Missing environment variable: ${key}`);
+  }
+  return value;
+}
+
 function resolveRsaKey(envKey: string, fileName: string): string {
   const fromEnv = process.env[envKey];
   if (fromEnv?.trim()) {
@@ -24,7 +32,7 @@ export const jwtConfig = registerAs('jwt', () => ({
     'access-private.pem',
   ),
   accessPublicKey: resolveRsaKey('JWT_ACCESS_PUBLIC_KEY', 'access-public.pem'),
-  accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m',
+  accessExpiresIn: getEnv('JWT_ACCESS_EXPIRES_IN'),
   refreshPrivateKey: resolveRsaKey(
     'JWT_REFRESH_PRIVATE_KEY',
     'refresh-private.pem',
@@ -33,5 +41,5 @@ export const jwtConfig = registerAs('jwt', () => ({
     'JWT_REFRESH_PUBLIC_KEY',
     'refresh-public.pem',
   ),
-  refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '7d',
+  refreshExpiresIn: getEnv('JWT_REFRESH_EXPIRES_IN'),
 }));

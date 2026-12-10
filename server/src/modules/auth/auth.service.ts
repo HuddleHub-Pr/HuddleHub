@@ -153,7 +153,6 @@ export class AuthService {
       throw new UnauthorizedException('Account is suspended or inactive');
     }
 
-    // Rotate refresh token: revoke old token and issue a new pair
     await this.refreshTokenRepository.update(storedToken.id, {
       isRevoked: true,
     });

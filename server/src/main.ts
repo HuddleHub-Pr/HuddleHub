@@ -1,4 +1,5 @@
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
@@ -8,6 +9,10 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
   });
+
+  const configService = app.get(ConfigService);
+  const clientUrl = configService.getOrThrow<string>('CLIENT_URL');
+  const port = configService.getOrThrow<number>('PORT');
 
   app.use(cookieParser());
 
@@ -20,7 +25,7 @@ async function bootstrap() {
   );
 
   app.enableCors({
-    origin: process.env.CLIENT_URL ?? 'http://localhost:3000',
+    origin: clientUrl,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
@@ -31,7 +36,7 @@ async function bootstrap() {
     ],
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (configService.get<string>('NODE_ENV') !== 'production') {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('HuddleHub API')
       .setDescription('HuddleHub backend API documentation')
@@ -46,6 +51,6 @@ async function bootstrap() {
     });
   }
 
-  await app.listen(process.env.PORT ?? 3001);
+  await app.listen(port);
 }
 await bootstrap();
